@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>모두의 BLACKOUT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#0b0e14; --panel:#131a24; --panel2:#1a2330; --line:#28323f;
+  --live:#5ee6c8; --gone:#ff8c42; --gone-dim:#ff8c4233; --text:#e9edf5; --muted:#7c8699;
+  --econ:#ffd166; --soc:#7eb8ff; --tech:#c792ea; --ethic:#ff6b8b; --env:#8ce99a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--void);color:var(--text);font-family:'Noto Sans KR',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--line) 1px, transparent 1px),linear-gradient(90deg, var(--line) 1px, transparent 1px);background-size:48px 48px;opacity:.14;pointer-events:none;z-index:0;}
+.wrap{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:32px 20px 80px;}
+
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--gone);box-shadow:0 0 10px var(--gone);animation:blink 2.4s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.brand-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;letter-spacing:.5px;}
+.brand-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;}
+
+.screen{display:none;animation:fade .35s ease;}
+.screen.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ---------- HERO / INTRO ---------- */
+.hero{text-align:center;margin-bottom:34px;}
+.intro-canvas{width:100%;max-width:640px;height:220px;display:block;margin:0 auto;background:radial-gradient(ellipse at center, #131a2440, transparent 70%);border-radius:20px;}
+.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gone);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
+.hero h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(34px,7vw,54px);font-weight:700;line-height:1.15;letter-spacing:-1px;}
+.hero .tagline{font-family:'Noto Sans KR',sans-serif;font-size:15px;color:var(--muted);margin-top:10px;}
+.hero .tagline b{color:var(--gone);font-weight:700;}
+.copyright-canvas{width:100%;max-width:480px;height:96px;display:block;margin:10px auto 4px;}
+.hero p.desc{color:var(--muted);margin-top:14px;font-size:14px;line-height:1.75;max-width:600px;margin-left:auto;margin-right:auto;}
+
+.howto{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px;}
+.howto-step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:7px;}
+.howto-step b{color:var(--live);font-family:'JetBrains Mono',monospace;font-size:11px;}
+
+.panel-board{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;margin-bottom:22px;margin-top:28px;}
+.panel-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;gap:8px;}
+.panel-label::after{content:'';flex:1;height:1px;background:var(--line);}
+
+.breakers{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;}
+.breaker{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px 14px;cursor:pointer;text-align:left;transition:.2s;}
+.breaker:hover{border-color:var(--gone);transform:translateY(-2px);}
+.breaker.selected{border-color:var(--gone);background:linear-gradient(180deg,var(--gone-dim),transparent);}
+.breaker-icon{font-size:22px;margin-bottom:10px;display:block;}
+.breaker-name{font-weight:700;font-size:14px;}
+.breaker-switch{margin-top:12px;width:38px;height:20px;border-radius:20px;background:var(--void);border:1px solid var(--line);position:relative;}
+.breaker-switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:.2s;}
+.breaker.selected .breaker-switch{background:var(--gone-dim);border-color:var(--gone);}
+.breaker.selected .breaker-switch::after{left:18px;background:var(--gone);box-shadow:0 0 8px var(--gone);}
+
+.custom-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+.custom-row input{flex:1;min-width:180px;background:var(--void);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--text);font-size:14px;font-family:inherit;}
+.custom-row input:focus{outline:none;border-color:var(--live);}
+
+.btn{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;letter-spacing:.5px;padding:12px 22px;border-radius:10px;border:none;cursor:pointer;transition:.15s;}
+.btn-primary{background:var(--gone);color:var(--void);}
+.btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text);}
+.btn-ghost:hover{border-color:var(--live);color:var(--live);}
+
+.start-row{display:flex;justify-content:space-between;align-items:center;margin-top:22px;flex-wrap:wrap;gap:12px;}
+.selected-tag{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);}
+.selected-tag b{color:var(--gone);}
+
+/* ---------- SIMULATION ---------- */
+.sim-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;flex-wrap:wrap;gap:10px;}
+.sim-title{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;}
+.sim-title b{color:var(--gone);}
+.sim-progress{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);}
+.circuit{display:flex;gap:6px;margin-bottom:26px;}
+.node{flex:1;height:6px;border-radius:4px;background:var(--panel2);}
+.node.lit{background:var(--gone);box-shadow:0 0 8px var(--gone);}
+.node.current{background:var(--live);box-shadow:0 0 10px var(--live);}
+.slot-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;}
+.slot-time{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gone);letter-spacing:1px;margin-bottom:10px;}
+.slot-situation{font-size:16.5px;line-height:1.75;margin-bottom:24px;}
+.choice-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px;}
+.choices{display:flex;flex-direction:column;gap:10px;}
+.choice-btn{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--text);cursor:pointer;font-size:13.5px;font-family:inherit;display:flex;align-items:flex-start;gap:12px;transition:.15s;line-height:1.5;}
+.choice-btn:hover{border-color:var(--live);transform:translateX(3px);}
+.choice-icon{font-size:18px;flex-shrink:0;}
+.outcome-box{margin-top:22px;padding:18px 18px;border-radius:12px;border:1px dashed var(--line);background:var(--void);font-size:14px;line-height:1.7;color:var(--muted);}
+.outcome-box b{color:var(--text);}
+.outcome-tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 8px;border-radius:6px;margin-bottom:10px;letter-spacing:1px;}
+.tag-econ{background:#ffd16622;color:var(--econ);} .tag-soc{background:#7eb8ff22;color:var(--soc);}
+.tag-tech{background:#c792ea22;color:var(--tech);} .tag-ethic{background:#ff6b8b22;color:var(--ethic);}
+.tag-env{background:#8ce99a22;color:var(--env);}
+.butterfly-card{background:linear-gradient(135deg,var(--gone-dim),transparent);border:1px solid var(--gone);border-radius:16px;padding:26px;text-align:center;}
+.butterfly-card .bee{font-size:34px;margin-bottom:14px;display:block;}
+.butterfly-card p{font-size:15.5px;line-height:1.7;margin-bottom:20px;}
+.next-row{display:flex;justify-content:flex-end;margin-top:22px;}
+
+/* ---------- RESULT ---------- */
+.result-chain{display:flex;gap:5px;margin-bottom:26px;flex-wrap:wrap;}
+.chip{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.chip.econ{background:#ffd16622;border:1px solid var(--econ);} .chip.soc{background:#7eb8ff22;border:1px solid var(--soc);}
+.chip.tech{background:#c792ea22;border:1px solid var(--tech);} .chip.ethic{background:#ff6b8b22;border:1px solid var(--ethic);}
+.chip.env{background:#8ce99a22;border:1px solid var(--env);}
+.result-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px;margin-bottom:20px;}
+.result-box p{font-size:14.5px;line-height:1.8;color:var(--muted);}
+.result-box p b{color:var(--text);}
+.actions-row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;}
+
+/* ---------- LADDER ---------- */
+.stair{display:flex;gap:5px;margin-bottom:8px;}
+.stair-step{flex:1;height:8px;border-radius:4px;background:var(--panel2);}
+.stair-step.done{background:var(--live);}
+.stair-step.current{background:var(--gone);box-shadow:0 0 8px var(--gone);}
+.stair-caption{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:26px;letter-spacing:.5px;}
+.ladder-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px;}
+.ladder-stage-tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;padding:5px 12px;border-radius:20px;background:var(--gone-dim);color:var(--gone);letter-spacing:1px;margin-bottom:14px;}
+.ladder-title{font-family:'Space Grotesk',sans-serif;font-size:21px;font-weight:700;margin-bottom:10px;}
+.ladder-hint{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:22px;padding-left:14px;border-left:2px solid var(--line);}
+.domain-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;}
+.domain-tab{font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:7px 13px;border-radius:20px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer;transition:.15s;}
+.domain-tab:hover{border-color:var(--live);}
+.domain-tab.active{border-color:var(--gone);color:var(--gone);background:var(--gone-dim);}
+.q-options{display:flex;flex-direction:column;gap:9px;margin-bottom:20px;}
+.q-option{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:13px 15px;color:var(--text);cursor:pointer;font-size:13.5px;line-height:1.6;font-family:inherit;transition:.15s;}
+.q-option:hover{border-color:var(--live);}
+.q-option.picked{border-color:var(--gone);background:linear-gradient(180deg,var(--gone-dim),transparent);}
+.q-meta{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 8px;border-radius:20px;letter-spacing:.5px;}
+.badge-diff-상{background:#ff8c4222;color:var(--gone);border:1px solid var(--gone);}
+.badge-diff-중{background:#ffd16622;color:var(--econ);border:1px solid var(--econ);}
+.badge-diff-하{background:#5ee6c822;color:var(--live);border:1px solid var(--live);}
+.badge-subject{background:#7eb8ff18;color:var(--soc);border:1px solid var(--soc);}
+.badge-method{background:#c792ea18;color:var(--tech);border:1px solid var(--tech);}
+.q-edit-label{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);letter-spacing:1px;margin-bottom:8px;text-transform:uppercase;}
+.q-edit{width:100%;min-height:70px;background:var(--void);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:14px;line-height:1.7;padding:13px;resize:vertical;}
+.q-edit:focus{outline:none;border-color:var(--live);}
+.ladder-nav{display:flex;justify-content:space-between;margin-top:24px;}
+
+/* ---------- ROADMAP ---------- */
+.roadmap-item{display:flex;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);}
+.roadmap-item:last-child{border-bottom:none;}
+.roadmap-num{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;color:var(--gone);flex-shrink:0;width:32px;}
+.roadmap-body .rt{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);letter-spacing:1px;margin-bottom:6px;text-transform:uppercase;}
+.roadmap-body p{font-size:14.5px;line-height:1.7;}
+.roadmap-note{background:var(--gone-dim);border:1px solid var(--gone);border-radius:12px;padding:16px 18px;margin-top:20px;font-size:13.5px;line-height:1.7;color:var(--text);}
+
+/* ---------- TEMPLATE ---------- */
+.doc-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px;margin-bottom:18px;}
+.doc-field{margin-bottom:22px;}
+.doc-field:last-child{margin-bottom:0;}
+.doc-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gone);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.doc-label::after{content:'';flex:1;height:1px;background:var(--line);}
+.doc-textarea{width:100%;min-height:64px;background:var(--void);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:14px;line-height:1.75;padding:14px;resize:vertical;}
+.doc-textarea:focus{outline:none;border-color:var(--live);}
+.doc-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel2);border:1px solid var(--live);color:var(--text);padding:12px 22px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;z-index:60;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+@media(max-width:600px){.breakers{grid-template-columns:repeat(2,1fr);}.sim-header{flex-direction:column;}}
+@media print{ .topbar,.hero,.actions-row,.btn{display:none !important;} .doc-card{border:none;} }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand-dot"></div>
+    <div><div class="brand-name">모두의 BLACKOUT</div><div class="brand-sub">BLACKOUT LAB · 2022 개정 탐구활동</div></div>
+  </div>
+
+  <!-- ================= INTRO ================= -->
+  <section class="screen active" id="screen-intro">
+    <div class="hero">
+      <canvas id="introCanvas" class="intro-canvas"></canvas>
+      <div class="hero-eyebrow">SCENARIO GENERATOR</div>
+      <h1>모두의 BLACKOUT</h1>
+      <div class="tagline">만약에 <b id="heroWord">OO</b>가 사라진다면...</div>
+      <canvas id="copyrightCanvas" class="copyright-canvas"></canvas>
+      <p class="desc">차단기를 하나 내려서 오늘 하루에서 무언가를 지워보세요. 06:30 기상부터 22:00 하루 마무리까지, 상황에 맞는 대응을 선택하면, 그 하루가 <b style="color:var(--live)">탐구 확장 계단</b>을 통해 2022 개정 교육과정 교과와 연결된 진짜 탐구 주제로 완성됩니다.</p>
+      <div class="howto">
+        <div class="howto-step"><b>1</b> 차단기로 주제 선택</div>
+        <div class="howto-step"><b>2</b> 하루 시뮬레이션 진행</div>
+        <div class="howto-step"><b>3</b> 과목별 탐구 계단 오르기</div>
+        <div class="howto-step"><b>4</b> 탐구 계획서 완성</div>
+      </div>
+    </div>
+
+    <div class="panel-board">
+      <div class="panel-label">차단기 패널 · 사라질 것을 고르세요</div>
+      <div class="breakers" id="breakerGrid"></div>
+      <div class="custom-row"><input type="text" id="customTopic" placeholder="목록에 없다면 직접 입력 (예: 잠, 언어, 반려동물, 계절, 학교...)"></div>
+    </div>
+
+    <div class="start-row">
+      <div class="selected-tag">선택한 주제: <b id="selectedLabel">없음</b></div>
+      <button class="btn btn-primary" id="startBtn" disabled>차단기 내리기 → 하루 시작</button>
+    </div>
+  </section>
+
+  <!-- ================= SIMULATION ================= -->
+  <section class="screen" id="screen-sim">
+    <div class="sim-header">
+      <div class="sim-title"><b id="simTopic">전기</b>가 사라진 하루</div>
+      <div class="sim-progress" id="simProgress">STEP 1 / 8</div>
+    </div>
+    <div class="circuit" id="circuit"></div>
+    <div id="slotArea"></div>
+  </section>
+
+  <!-- ================= RESULT ================= -->
+  <section class="screen" id="screen-result">
+    <div class="hero-eyebrow" style="text-align:left;margin-bottom:6px;">DAY LOG · 사건 기록</div>
+    <h1 style="font-family:'Space Grotesk',sans-serif;font-size:27px;margin-bottom:18px;"><b id="resultTopic" style="color:var(--gone);">전기</b>가 사라진 하루, 오늘의 선택</h1>
+    <div class="panel-label">하루의 선택 체인</div>
+    <div class="result-chain" id="resultChain"></div>
+    <div class="result-box">
+      <p>여러분은 오늘 하루 <b id="resultTopic2">전기</b> 없이 여러 순간을 헤쳐나갔어요. 이제 이 경험을 <b>탐구 확장 계단</b>으로 한 칸씩 올려, 실제 교과와 연결된 탐구 주제로 다듬어봅시다.</p>
+      <div class="actions-row">
+        <button class="btn btn-primary" id="toLadderBtn">🪜 탐구 확장 계단 올라가기</button>
+        <button class="btn btn-ghost" id="restartFromResultBtn">🔁 다른 주제로 다시하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LADDER ================= -->
+  <section class="screen" id="screen-ladder">
+    <div class="hero-eyebrow">RESEARCH LADDER</div>
+    <h1 style="font-family:'Space Grotesk',sans-serif;font-size:26px;margin-bottom:20px;"><b id="ladderTopic" style="color:var(--gone);">전기</b>가 사라진 하루 — 탐구 확장 계단</h1>
+    <div class="stair" id="stair"></div>
+    <div class="stair-caption" id="stairCaption">STAGE 1 / 5</div>
+    <div class="ladder-card" id="ladderCard"></div>
+  </section>
+
+  <!-- ================= ROADMAP ================= -->
+  <section class="screen" id="screen-roadmap">
+    <div class="hero-eyebrow">RESEARCH ROADMAP</div>
+    <h1 style="font-family:'Space Grotesk',sans-serif;font-size:26px;margin-bottom:8px;">나의 탐구 로드맵</h1>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:24px;line-height:1.7;"><b id="roadmapTopic" style="color:var(--gone);">전기</b>가 사라진 하루에서 시작해 완성한 다섯 단계 탐구 흐름이에요.</p>
+    <div class="result-box" id="roadmapList"></div>
+    <div class="actions-row">
+      <button class="btn btn-primary" id="toTemplateBtn">📄 탐구 결과물 양식 만들기</button>
+      <button class="btn btn-ghost" id="backToLadderBtn">🪜 계단 다시 수정하기</button>
+      <button class="btn btn-ghost" id="restartFromRoadmapBtn">🔁 다른 주제로 다시하기</button>
+    </div>
+  </section>
+
+  <!-- ================= TEMPLATE ================= -->
+  <section class="screen" id="screen-template">
+    <div class="hero-eyebrow">RESEARCH PLAN</div>
+    <h1 style="font-family:'Space Grotesk',sans-serif;font-size:26px;margin-bottom:8px;">탐구 계획서 초안</h1>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:24px;line-height:1.7;">계단에서 고른 답을 바탕으로 자동으로 채웠어요. 자유롭게 고쳐서 나만의 탐구 계획서로 완성하세요.</p>
+    <div class="doc-card">
+      <div class="doc-field"><div class="doc-label">탐구 제목</div><textarea class="doc-textarea" id="docTitle" style="min-height:44px;"></textarea></div>
+      <div class="doc-field"><div class="doc-label">탐구 동기 및 배경</div><textarea class="doc-textarea" id="docMotive"></textarea></div>
+      <div class="doc-field"><div class="doc-label">비교·확장 관점</div><textarea class="doc-textarea" id="docCompare" style="min-height:50px;"></textarea></div>
+      <div class="doc-field"><div class="doc-label">탐구 방법</div><textarea class="doc-textarea" id="docMethod"></textarea><div class="doc-tags" id="docMethodTags"></div></div>
+      <div class="doc-field"><div class="doc-label">관련 교과 (2022 개정 교육과정)</div><div class="doc-tags" id="docSubjectTags"></div></div>
+      <div class="doc-field"><div class="doc-label">기대 효과 및 확장 방향</div><textarea class="doc-textarea" id="docExpect"></textarea></div>
+    </div>
+    <div class="actions-row">
+      <button class="btn btn-primary" id="copyDocBtn">📋 전체 복사하기</button>
+      <button class="btn btn-ghost" id="printDocBtn">🖨 인쇄 / PDF로 저장</button>
+      <button class="btn btn-ghost" id="backToRoadmapBtn">← 로드맵으로</button>
+      <button class="btn btn-ghost" id="restartFromDocBtn">🔁 다른 주제로 다시하기</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== PARTICLE TEXT ENGINE (cinematic) ===================== */
+function initParticleText(canvasId, texts, opt){
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const cfg = Object.assign({
+    font:"'Space Grotesk',sans-serif", weight:700, fontRatio:0.42, count:500, dot:1.7,
+    formMs:1400, holdMs:1600, disperseMs:1200, gapMs:400,
+    colorA:'#ff8c42', colorB:'#5ee6c8', trail:0.16, glow:7, jitter:0.14,
+    moveAround:false, moveRange:0.22, alphaThreshold:120, stepDivisor:100,
+  }, opt||{});
+  let dpr = window.devicePixelRatio || 1;
+  let W=0,H=0;
+  function resize(){
+    const r = canvas.getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    canvas.width = W*dpr; canvas.height = H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function sample(text, offX, offY){
+    offX = offX||0; offY = offY||0;
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const o = off.getContext('2d');
+    let fs = H*cfg.fontRatio;
+    o.textAlign='center'; o.textBaseline='middle';
+    const maxW = cfg.moveAround ? W*0.68 : W*0.9;
+    let width;
+    do{
+      o.font = `${cfg.weight} ${fs}px ${cfg.font}`;
+      width = o.measureText(text).width;
+      if(width < maxW) break;
+      fs -= 2;
+    } while(fs>8);
+    o.clearRect(0,0,W,H);
+    o.fillStyle='#fff';
+    o.font = `${cfg.weight} ${fs}px ${cfg.font}`;
+    o.fillText(text, W/2+offX, H/2+offY);
+    const data = o.getImageData(0,0,W,H).data;
+    const pts=[]; const step = Math.max(1, Math.floor(Math.min(W,H)/cfg.stepDivisor));
+    for(let y=0;y<H;y+=step){ for(let x=0;x<W;x+=step){ const idx=(y*W+x)*4+3; if(data[idx]>cfg.alphaThreshold) pts.push({x,y}); } }
+    return pts;
+  }
+
+  let particles=[]; let shapeIdx=0; let phase='form'; let phaseStart=performance.now();
+
+  function assign(pts){
+    const targets=[];
+    if(pts.length===0){ for(let i=0;i<cfg.count;i++) targets.push({x:W/2,y:H/2}); return targets; }
+    for(let i=0;i<cfg.count;i++) targets.push(pts[Math.floor(Math.random()*pts.length)]);
+    return targets;
+  }
+  function ensure(targets){
+    if(particles.length===0){
+      particles = targets.map(t=>({x:Math.random()*W,y:Math.random()*H,tx:t.x,ty:t.y,vx:0,vy:0,alpha:0,size:cfg.dot*(0.6+Math.random()*0.9),hue:Math.random()<0.5}));
+    } else {
+      particles.forEach((p,i)=>{ const t=targets[i%targets.length]; p.tx=t.x; p.ty=t.y; });
+    }
+  }
+  function nextShape(){
+    shapeIdx = (shapeIdx+1)%texts.length;
+    let offX=0, offY=0;
+    if(cfg.moveAround){ offX=(Math.random()-0.5)*W*cfg.moveRange; offY=(Math.random()-0.5)*H*cfg.moveRange; }
+    ensure(assign(sample(texts[shapeIdx], offX, offY)));
+  }
+
+  function loop(now){
+    ctx.fillStyle = `rgba(11,14,20,${cfg.trail})`;
+    ctx.fillRect(0,0,W,H);
+    const el = now - phaseStart;
+    if(phase==='form'){
+      particles.forEach(p=>{ p.x += (p.tx-p.x)*0.08; p.y += (p.ty-p.y)*0.08; p.alpha = Math.min(1,p.alpha+0.028); });
+      if(el>cfg.formMs){ phase='hold'; phaseStart=now; }
+    } else if(phase==='hold'){
+      particles.forEach((p,i)=>{ p.x += Math.sin(now/600+i)*cfg.jitter; p.y += Math.cos(now/700+i)*cfg.jitter; });
+      if(el>cfg.holdMs){ phase='disperse'; phaseStart=now; particles.forEach(p=>{ const a=Math.random()*Math.PI*2; const s=0.4+Math.random()*1.4; p.vx=Math.cos(a)*s; p.vy=Math.sin(a)*s; }); }
+    } else if(phase==='disperse'){
+      const t = el/cfg.disperseMs;
+      particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vx*=1.012; p.vy*=1.012; p.alpha=Math.max(0,1-t); });
+      if(t>=1){ phase='gap'; phaseStart=now; }
+    } else if(phase==='gap'){
+      if(el>cfg.gapMs){ nextShape(); phase='form'; phaseStart=now; }
+    }
+    particles.forEach(p=>{
+      ctx.globalAlpha=p.alpha;
+      const color = p.hue?cfg.colorA:cfg.colorB;
+      ctx.shadowBlur = cfg.glow; ctx.shadowColor = color;
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
+    });
+    ctx.shadowBlur=0; ctx.globalAlpha=1;
+    requestAnimationFrame(loop);
+  }
+  ensure(assign(sample(texts[0],0,0)));
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  initParticleText('introCanvas', ['💡','📶','📍','🔢','💰'], {fontRatio:0.6, count:480, dot:1.9, colorA:'#ff8c42', colorB:'#5ee6c8', formMs:1300, holdMs:1300, disperseMs:1100, gapMs:400, trail:0.14, glow:8});
+  initParticleText('copyrightCanvas', ['Copyright@All Teachers'], {font:"'Dancing Script',cursive", weight:700, fontRatio:0.42, count:560, dot:1.5, colorA:'#ff8c42', colorB:'#e9edf5', formMs:2400, holdMs:3200, disperseMs:1800, gapMs:900, trail:0.10, glow:5, jitter:0.05, moveAround:true, moveRange:0.3, alphaThreshold:70, stepDivisor:150});
+});
+
+/* ===================== DATA ===================== */
+const TOPICS = [
+  {id:'electric', icon:'💡', name:'전기', particle:'가'},
+  {id:'internet', icon:'📶', name:'인터넷', particle:'이'},
+  {id:'gps', icon:'📍', name:'GPS', particle:'가'},
+  {id:'number', icon:'🔢', name:'숫자', particle:'가'},
+  {id:'money', icon:'💰', name:'돈', particle:'이'},
+];
+const SLOTS = [
+  {time:'06:30', label:'기상 준비'},{time:'08:00', label:'등교 · 이동'},{time:'10:00', label:'수업 시간'},
+  {time:'12:30', label:'점심시간'},{time:'14:00', label:'방과후 활동'},{time:'17:00', label:'하교 후 이동'},
+  {time:'19:00', label:'저녁 · 가족시간'},{time:'22:00', label:'하루 마무리'},
+];
+const SITUATIONS = {
+  electric: ['알람도, 전등도 켜지지 않는 캄캄한 방에서 눈을 뜬다.','신호등이 꺼진 교차로, 사람들이 직접 수신호로 교통정리를 한다.','전자칠판도 프로젝터도 무용지물, 선생님은 분필로 칠판에 적는다.','급식실 냉장고가 멈춰 식자재가 상할까 다들 서두른다.','도서관에서 촛불을 켜고 과제를 하는 친구들이 보인다.','엘리베이터가 멈춘 아파트, 계단으로 12층을 걸어 올라간다.','온 가족이 촛불 하나에 둘러앉아 저녁을 먹는다.','충전 안 된 휴대폰 배터리가 위태롭다. 내일 알람은 누가 깨워줄까.'],
+  internet: ['스마트폰 알림도, 실시간 날씨도 확인할 수 없다.','버스 도착 정보 앱이 먹통이라 무작정 정류장에서 기다린다.','온라인 자료 검색도, 화상수업도 불가능해진 교실.','급식 신청 시스템이 마비돼 종이로 다시 신청받는다.','동아리 단체 채팅방이 없어 직접 만나서 회의 일정을 정한다.','지도 앱 없이 낯선 골목에서 길을 헤맨다.','온라인 쇼핑도 배달앱 주문도 안 되어 직접 마트에 간다.','내일 준비물을 확인하려 학급 공지 대신 친구에게 전화를 건다.'],
+  gps: ['위치 기반 알람과 등교 도우미 앱이 작동하지 않는다.','버스 실시간 위치를 몰라 언제 올지 모른 채 하염없이 기다린다.','지리 수업 실습에 쓰려던 위치추적 프로젝트가 통째로 취소된다.','배달 오토바이가 주소만으로 헤매며 급식이 늦게 도착한다.','현장체험학습 버스가 종이 지도를 펴놓고 길을 찾는다.','친구와 만날 장소를 정확히 못 찾아 한참을 헤맨다.','택배 추적이 안 돼 가족이 언제 올지 모른 채 기다린다.','내일 여행 갈 목적지까지 가는 길을 지도책으로 미리 찾아둔다.'],
+  number: ['몇 시인지 알 수 없어 해의 높이로 시간을 가늠해본다.','버스 요금도 정류장 번호도 알 수 없어 혼란스럽다.','수학 시간, 칠판에 숫자 대신 그림으로 양을 표현한다.','급식 줄에서 몇 번째인지 세지 못해 순서가 뒤엉킨다.','시험 점수를 매길 방법이 없어 등수 대신 말로 평가한다.','집 주소, 전화번호를 모두 말로 길게 설명해야 한다.','저녁 메뉴 가격을 비교할 수 없어 그냥 눈대중으로 고른다.','내일 몇 시에 일어나야 할지 알 방법이 없다.'],
+  money: ['용돈도 통장 잔고도 의미가 없는 아침이 밝는다.','버스비를 낼 수 없어 물물교환으로 이동 수단을 구해야 한다.','경제 수업에서 화폐 없는 거래 방식을 직접 실습해본다.','급식 대신 각자 가져온 재료로 물물교환 점심을 차린다.','학용품이 필요한 친구와 재능을 교환하는 거래가 이루어진다.','원하는 물건을 사려면 무엇을 대신 내줄지 한참을 고민한다.','온 가족이 저녁 재료를 이웃과 맞바꿔 겨우 마련한다.','내일 필요한 것을 어떻게 구할지 미리 교환 계획을 세운다.'],
+};
+const GENERIC_TEMPLATES = [
+  '{X}{J} 없는 채로 아침을 맞이한다. 무엇이 가장 먼저 불편하게 느껴질까?',
+  '등교·이동 중, {X} 없이 어떻게 대처해야 할지 난감한 상황이 벌어진다.',
+  '수업 시간, {X}{J} 있었다면 당연했을 일이 이제는 특별한 문제가 된다.',
+  '점심시간, {X}의 부재가 예상치 못한 곳에서 문제를 일으킨다.',
+  '방과 후, {X} 없이 하려던 일을 다른 방법으로 해결해야 한다.',
+  '하교길, {X}{J} 사라진 세상의 불편함이 몸으로 느껴진다.',
+  '저녁, 가족과 함께 {X} 없는 하루를 돌아보며 이야기를 나눈다.',
+  '하루를 마무리하며, 내일은 {X} 없이 어떻게 준비해야 할지 고민한다.',
+];
+const LENSES = {
+  econ:{icon:'💰', class:'econ', short:'경제적 해결'}, soc:{icon:'🤝', class:'soc', short:'협력·공동체'},
+  tech:{icon:'🔬', class:'tech', short:'기술적 해결'}, ethic:{icon:'⚖️', class:'ethic', short:'가치 판단'}, env:{icon:'🌱', class:'env', short:'지속가능성'},
+};
+const DOMAIN_LABEL = {econ:'💰 경제', soc:'🤝 사회', tech:'🔬 과학기술', ethic:'⚖️ 윤리', env:'🌱 환경'};
+
+// 상황별 맞춤 선택지 (각 슬롯당 4개, 상황과 직접 연관되도록 작성)
+const SLOT_CHOICES = {
+  electric:[
+    [{lens:'econ',text:'충전된 보조배터리나 손전등을 사려고 편의점부터 뛰어간다'},{lens:'soc',text:'옆집 문을 두드려 초와 성냥을 빌려온다'},{lens:'tech',text:'핸드폰 손전등과 반사판을 이용해 임시 조명을 만든다'},{lens:'env',text:'해가 뜰 때까지 기다리며 자연광이 드는 창가로 이동한다'}],
+    [{lens:'soc',text:'자원해서 교차로에서 직접 수신호를 하며 질서를 잡는다'},{lens:'ethic',text:'위험을 무릅쓰고 차보다 보행자를 먼저 건너게 한다'},{lens:'tech',text:'스마트폰 손전등을 흔들어 운전자에게 신호를 보낸다'},{lens:'econ',text:'택시 대신 걸어서 등교하며 교통비를 아낀다'}],
+    [{lens:'tech',text:'분필 판서를 손으로 빠르게 옮기는 나만의 속기법을 개발한다'},{lens:'soc',text:'필기가 느린 친구와 노트를 나눠 쓰기로 한다'},{lens:'econ',text:'평소 배운 요약 노트 필기법을 활용해 시간을 아낀다'},{lens:'env',text:'새 종이 대신 공책 뒷면을 활용해 자원을 아낀다'}],
+    [{lens:'econ',text:'상하기 쉬운 재료부터 먼저 조리해 손실을 줄인다'},{lens:'soc',text:'급식실 조리사님을 도와 재료를 빨리 옮기는 걸 돕는다'},{lens:'env',text:'상할 수 있는 재료로 즉석 메뉴를 만들어 낭비를 막는다'},{lens:'ethic',text:'상한 음식을 먹지 않도록 친구들에게 먼저 알린다'}],
+    [{lens:'tech',text:'촛불 대신 핸드폰 화면 밝기를 낮춰 절전하며 과제를 한다'},{lens:'soc',text:'촛불 하나를 여러 명이 둘러앉아 나눠 쓴다'},{lens:'econ',text:'밝은 창가 자리를 먼저 차지하려 서두른다'},{lens:'ethic',text:'화재 위험을 걱정해 친구에게 촛불 사용을 자제하자고 제안한다'}],
+    [{lens:'econ',text:'무거운 짐은 나눠서 여러 번 오르내리며 힘을 아낀다'},{lens:'soc',text:'짐이 많은 이웃 어르신의 가방을 대신 들어드린다'},{lens:'tech',text:'층마다 쉬어가는 나만의 페이스 조절법을 만든다'},{lens:'env',text:'엘리베이터 전력을 안 쓴 만큼 오히려 에너지를 아꼈다고 생각한다'}],
+    [{lens:'soc',text:'평소보다 대화를 많이 나누며 가족 시간을 보낸다'},{lens:'econ',text:'촛불 하나로 부족한 밝기를 그릇 배치를 바꿔가며 해결한다'},{lens:'env',text:'불필요한 조명을 켜지 않고 최소한의 빛으로 식사를 마친다'},{lens:'ethic',text:'가장 밝은 자리를 시력이 약한 동생에게 양보한다'}],
+    [{lens:'tech',text:'비행기 모드로 전환해 배터리의 최소한의 기능만 남긴다'},{lens:'soc',text:'일찍 일어나는 가족에게 내일 깨워달라고 부탁한다'},{lens:'econ',text:'보조배터리를 미리 최대한 충전해 아침을 대비한다'},{lens:'env',text:'필요 없는 앱을 꺼서 전력 소모를 최소화한다'}],
+  ],
+  internet:[
+    [{lens:'econ',text:'라디오나 신문 같은 오프라인 매체를 구해 정보를 얻는다'},{lens:'soc',text:'창밖을 보고 이웃에게 오늘 날씨를 물어본다'},{lens:'tech',text:'하늘 색과 구름 모양을 관찰해 직접 날씨를 예측해본다'},{lens:'env',text:'일단 가벼운 옷차림으로 나가 상황에 맞춰 대응한다'}],
+    [{lens:'soc',text:'정류장의 다른 사람들과 버스 시간을 서로 물어본다'},{lens:'econ',text:'무작정 기다리는 대신 택시를 불러 시간을 아낀다'},{lens:'tech',text:'예전 버스 시간표를 기억해내 도착 시각을 어림짐작한다'},{lens:'ethic',text:'먼저 온 순서대로 줄을 서서 새치기 없이 탑승 질서를 지킨다'}],
+    [{lens:'tech',text:'도서관 책과 예전 프린트물을 뒤져 필요한 자료를 직접 찾는다'},{lens:'soc',text:'자료를 가진 친구와 나눠 보며 함께 조사한다'},{lens:'econ',text:'서점에 가서 관련 참고서를 직접 구매한다'},{lens:'ethic',text:'자료를 독점하지 않고 모두에게 공유하자고 제안한다'}],
+    [{lens:'econ',text:'줄 서는 시간을 아끼려 미리 메뉴를 정해 빠르게 신청한다'},{lens:'soc',text:'반 친구들의 신청서를 걷어 한꺼번에 제출하는 걸 돕는다'},{lens:'tech',text:'종이 신청서 양식을 더 빠르게 쓸 수 있도록 즉석에서 개선한다'},{lens:'env',text:'새 종이 대신 이면지를 활용해 신청서를 만든다'}],
+    [{lens:'soc',text:'쉬는 시간마다 직접 만나 회의 안건을 전달한다'},{lens:'econ',text:'가장 빠른 시간에 한 번에 모이도록 일정을 효율적으로 짠다'},{lens:'tech',text:'칠판 한켠에 공지사항 게시판을 만들어 정보를 전달한다'},{lens:'ethic',text:'바쁜 친구들을 배려해 짧고 핵심만 담은 안건으로 진행한다'}],
+    [{lens:'tech',text:'표지판과 건물 특징을 기억해가며 나만의 경로를 그려본다'},{lens:'soc',text:'지나가는 주민에게 직접 길을 물어본다'},{lens:'econ',text:'택시를 잡아타고 목적지까지 바로 이동한다'},{lens:'env',text:'헤매기보다 한자리에 서서 방향을 침착하게 살핀다'}],
+    [{lens:'econ',text:'필요한 것만 메모해가서 충동구매 없이 효율적으로 장을 본다'},{lens:'soc',text:'이웃과 함께 장을 보러 가 짐을 나눠 든다'},{lens:'tech',text:'마트 진열대 위치를 기억해 최단 동선으로 장을 본다'},{lens:'env',text:'일회용 봉투 대신 가지고 있는 장바구니를 사용한다'}],
+    [{lens:'soc',text:'여러 친구에게 돌아가며 전화해 정확한 정보를 확인한다'},{lens:'econ',text:'통화 대신 문자로 간단히 확인해 통화 비용을 아낀다'},{lens:'tech',text:'확인한 준비물을 손글씨로 적어 다음날 잊지 않게 대비한다'},{lens:'ethic',text:'혼자만 알지 않고 확인한 정보를 반 전체에 전달한다'}],
+  ],
+  gps:[
+    [{lens:'tech',text:'평소 등교 시간과 해의 위치를 기억해 대략적인 시간을 가늠한다'},{lens:'soc',text:'먼저 일어난 가족이 깨워주기로 한다'},{lens:'econ',text:'여유 있게 더 일찍 일어나 시간을 넉넉히 확보한다'},{lens:'env',text:'알람 대신 몸의 자연스러운 리듬에 맡겨본다'}],
+    [{lens:'econ',text:'무작정 기다리지 않고 다음 정류장까지 걸어가며 시간을 활용한다'},{lens:'soc',text:'정류장의 다른 사람들과 버스가 왔었는지 정보를 나눈다'},{lens:'tech',text:'예전 배차 간격을 떠올려 대략적인 도착 시간을 계산한다'},{lens:'ethic',text:'먼저 온 사람이 먼저 타도록 순서를 지키자고 이야기한다'}],
+    [{lens:'tech',text:'GPS 대신 종이 지도와 나침반으로 실습 방법을 바꿔 진행한다'},{lens:'soc',text:'조원들과 역할을 나눠 직접 걸으며 위치를 기록한다'},{lens:'econ',text:'더 저렴한 아날로그 실습 도구로 이번 기회에 대체한다'},{lens:'ethic',text:'실습이 어려운 친구를 도와 함께 완성한다'}],
+    [{lens:'econ',text:'늦어진 만큼 다른 준비 시간을 줄여 일정을 맞춘다'},{lens:'soc',text:'배달원에게 직접 나가 길을 안내해준다'},{lens:'tech',text:'건물 앞에 표지판을 만들어 다음 배달부터는 헤매지 않게 돕는다'},{lens:'ethic',text:'늦은 것에 대해 배달원을 탓하지 않고 이해해준다'}],
+    [{lens:'tech',text:'종이 지도와 표지판을 대조하며 경로를 함께 찾는다'},{lens:'soc',text:'여러 명이 나눠서 지도의 각 구간을 확인한다'},{lens:'econ',text:'가장 빠른 길을 표시해 이동 시간을 아낀다'},{lens:'env',text:'돌아가더라도 안전한 큰길로 이동하는 경로를 선택한다'}],
+    [{lens:'soc',text:'주변 상점에 들어가 위치를 물어본다'},{lens:'tech',text:'눈에 띄는 건물을 기준으로 서로 위치를 설명한다'},{lens:'econ',text:'시간을 더 낭비하지 않도록 한자리에서 기다리기로 한다'},{lens:'ethic',text:'먼저 도착한 사람이 불편해도 상대를 탓하지 않고 기다린다'}],
+    [{lens:'econ',text:'택배기사님께 직접 전화해 대략적인 도착 시간을 확인한다'},{lens:'soc',text:'가족이 돌아가며 택배를 기다리는 시간을 나눠 맡는다'},{lens:'tech',text:'평소 배송 패턴을 떠올려 도착 시간을 예측해본다'},{lens:'env',text:'기다리는 동안 다른 할 일을 하며 시간을 효율적으로 쓴다'}],
+    [{lens:'tech',text:'지도책에서 경로를 손으로 따라 그려 나만의 안내도를 만든다'},{lens:'soc',text:'먼저 가본 가족에게 길을 미리 물어본다'},{lens:'econ',text:'가장 짧은 경로를 미리 계산해 이동 시간을 절약한다'},{lens:'ethic',text:'길을 잘 모르는 가족을 위해 자세히 메모해 나눠준다'}],
+  ],
+  number:[
+    [{lens:'tech',text:'해 그림자의 길이로 대략적인 시간을 계산하는 방법을 고안한다'},{lens:'soc',text:'가족과 함께 해의 위치를 보고 시간을 상의해서 정한다'},{lens:'econ',text:'정확한 시간 대신 \'아침\', \'점심 무렵\'으로 하루를 나눠 생활한다'},{lens:'env',text:'정확한 시간에 얽매이지 않고 자연스러운 흐름에 맡긴다'}],
+    [{lens:'soc',text:'기사님께 직접 물어보고 다른 승객을 따라 행동한다'},{lens:'econ',text:'요금이 얼마인지 몰라 가진 돈을 다 보여주고 맞게 받아가시라 한다'},{lens:'tech',text:'정류장 이름과 순서를 그림이나 색깔로 구분해 기억한다'},{lens:'ethic',text:'요금을 정확히 몰라도 넉넉히 내고 거스름돈을 요청하지 않는다'}],
+    [{lens:'tech',text:'점이나 막대 그림으로 수량을 표현하는 나만의 기호를 만든다'},{lens:'soc',text:'친구와 함께 그림 기호의 의미를 맞춰보며 이해한다'},{lens:'econ',text:'가장 간단한 기호를 골라 빠르게 그려 시간을 아낀다'},{lens:'ethic',text:'그림 기호를 이해 못하는 친구에게 차근차근 설명해준다'}],
+    [{lens:'soc',text:'손을 잡거나 줄을 서서 순서를 몸으로 표시한다'},{lens:'econ',text:'혼란을 줄이기 위해 먼저 온 사람부터 나가도록 정리한다'},{lens:'tech',text:'긴 줄을 표시하는 발자국 표시를 바닥에 만든다'},{lens:'ethic',text:'새치기를 하지 않고 원래 순서를 지키려 노력한다'}],
+    [{lens:'soc',text:'선생님과 학생들이 함께 평가 기준을 상의해서 정한다'},{lens:'ethic',text:'등수로 줄 세우지 않는 평가가 오히려 공평하다고 생각한다'},{lens:'tech',text:'\'매우 잘함\', \'보통\' 같은 새로운 말 평가 체계를 만든다'},{lens:'econ',text:'평가 시간을 줄이기 위해 간단한 말로 정리해 전달한다'}],
+    [{lens:'tech',text:'기억하기 쉬운 특징(건물 모양, 색깔)으로 위치를 설명하는 법을 만든다'},{lens:'soc',text:'이웃에게 직접 데려다 달라고 부탁한다'},{lens:'econ',text:'설명 시간을 줄이기 위해 가장 중요한 특징만 간단히 말한다'},{lens:'ethic',text:'상대가 이해할 때까지 인내심을 갖고 차근차근 설명한다'}],
+    [{lens:'econ',text:'양이 많아 보이는 것을 기준으로 이득이라 판단해 고른다'},{lens:'soc',text:'가족과 상의해서 다수결로 메뉴를 정한다'},{lens:'tech',text:'재료의 양과 조리 방법을 비교해 나름의 기준을 세운다'},{lens:'env',text:'남기지 않고 다 먹을 수 있는 적당한 양을 고른다'}],
+    [{lens:'soc',text:'가족 중 가장 먼저 일어나는 사람을 기준으로 함께 일어나기로 한다'},{lens:'tech',text:'해가 뜨는 정도로 대략적인 기상 시간을 가늠해본다'},{lens:'econ',text:'늦어도 상관없도록 전날 미리 모든 준비를 마쳐둔다'},{lens:'ethic',text:'늦잠을 자더라도 서로를 탓하지 않기로 약속한다'}],
+  ],
+  money:[
+    [{lens:'econ',text:'돈 대신 무엇을 교환할 수 있을지 가진 물건을 살펴본다'},{lens:'soc',text:'가족과 함께 오늘 필요한 것을 어떻게 구할지 상의한다'},{lens:'ethic',text:'돈이 없어도 서로 돕고 살 수 있다는 사실에 안도한다'},{lens:'env',text:'이미 가진 것들로 하루를 최대한 아껴 살아본다'}],
+    [{lens:'econ',text:'가진 물건 중 버스비 대신 낼 만한 것을 찾아 협상한다'},{lens:'soc',text:'같은 방향으로 가는 이웃에게 같이 타자고 부탁한다'},{lens:'tech',text:'버스 대신 자전거나 도보로 갈 수 있는 경로를 찾는다'},{lens:'ethic',text:'무임승차를 하지 않고 정직하게 사정을 설명한다'}],
+    [{lens:'tech',text:'물물교환이 잘 이루어지도록 교환 비율표를 직접 만들어본다'},{lens:'soc',text:'친구들과 협상하며 서로 만족하는 교환 방법을 찾는다'},{lens:'econ',text:'가장 유리한 교환 조건을 계산해 협상에 활용한다'},{lens:'ethic',text:'손해를 보더라도 상대에게 정직하게 물건 상태를 알려준다'}],
+    [{lens:'soc',text:'부족한 재료를 서로 나누고 합쳐 다 같이 식사를 만든다'},{lens:'econ',text:'내가 가진 재료로 가장 유리하게 교환할 메뉴를 계획한다'},{lens:'tech',text:'다양한 재료를 조합해 새로운 요리법을 즉석에서 개발한다'},{lens:'env',text:'남는 재료가 없도록 필요한 만큼만 계획해서 사용한다'}],
+    [{lens:'econ',text:'내 재능의 가치를 학용품과 견주어 협상한다'},{lens:'soc',text:'서로에게 필요한 것을 나누며 관계를 돈독히 한다'},{lens:'tech',text:'재능을 가르쳐주는 효율적인 방법을 고민해 짧은 시간에 전달한다'},{lens:'ethic',text:'교환이 한쪽에만 유리하지 않도록 공정하게 조건을 맞춘다'}],
+    [{lens:'econ',text:'내가 가진 것 중 상대가 가장 필요로 할 물건을 찾아본다'},{lens:'soc',text:'여러 사람에게 물어 가장 좋은 교환 상대를 찾는다'},{lens:'ethic',text:'너무 큰 손해를 보지 않으면서도 정직한 거래를 하려 한다'},{lens:'tech',text:'물건의 가치를 비교할 수 있는 나만의 기준을 만들어본다'}],
+    [{lens:'soc',text:'이웃과 좋은 관계를 유지하며 필요한 재료를 나눈다'},{lens:'econ',text:'우리 집에 남는 재료 중 가장 가치 있는 것을 골라 교환한다'},{lens:'env',text:'남는 재료가 상하지 않도록 서로 필요한 만큼만 교환한다'},{lens:'ethic',text:'이웃에게 무리한 것을 요구하지 않고 적당히 부탁한다'}],
+    [{lens:'econ',text:'내일 교환할 물건의 우선순위를 미리 정해둔다'},{lens:'soc',text:'이웃이나 친구와 미리 약속을 잡아 교환을 준비한다'},{lens:'tech',text:'교환 목록과 조건을 메모해 효율적으로 계획을 세운다'},{lens:'ethic',text:'무리하게 손해 보는 교환은 하지 않기로 스스로 다짐한다'}],
+  ],
+};
+const GENERIC_CHOICES = [
+  [{lens:'econ',text:'{X} 대신 쓸 수 있는 것을 찾아 돈이나 자원을 들여 구해본다'},{lens:'soc',text:'가족이나 이웃에게 도움을 청해 아침을 해결한다'},{lens:'tech',text:'{X} 없이도 되는 새로운 방법을 즉석에서 고안한다'},{lens:'env',text:'{X} 없이 지내는 것을 자연스럽게 받아들이고 적응한다'}],
+  [{lens:'econ',text:'이동에 드는 비용이나 시간을 계산해 가장 나은 방법을 고른다'},{lens:'soc',text:'같은 상황에 놓인 사람들과 정보를 나누며 함께 대처한다'},{lens:'tech',text:'{X} 없이 문제를 해결할 임시 방법을 만들어본다'},{lens:'ethic',text:'불편해도 순서와 규칙을 지키며 이동한다'}],
+  [{lens:'tech',text:'{X} 없이도 배울 수 있는 대안적인 학습 방법을 찾는다'},{lens:'soc',text:'친구와 도움을 주고받으며 함께 수업을 따라간다'},{lens:'econ',text:'시간이나 자원을 아낄 수 있는 효율적인 방법을 택한다'},{lens:'ethic',text:'어려움을 겪는 친구를 배려하며 함께 해결한다'}],
+  [{lens:'econ',text:'가진 것을 최대한 활용해 손해를 줄인다'},{lens:'soc',text:'서로 나누고 협력해서 문제를 해결한다'},{lens:'env',text:'낭비 없이 있는 자원을 아껴 쓴다'},{lens:'ethic',text:'누군가 불리해지지 않도록 공정하게 나눈다'}],
+  [{lens:'tech',text:'{X} 없이도 되는 새로운 방식을 스스로 고안해 시도한다'},{lens:'soc',text:'혼자보다 여럿이 힘을 합쳐 방법을 찾는다'},{lens:'econ',text:'가장 효율적인 대안을 찾아 시간을 아낀다'},{lens:'ethic',text:'당장은 불편해도 옳다고 생각하는 방법을 택한다'}],
+  [{lens:'econ',text:'돌아가더라도 비용이 적게 드는 방법을 선택한다'},{lens:'soc',text:'주변 사람에게 도움을 청해 함께 이동한다'},{lens:'tech',text:'{X} 없이도 길을 찾거나 이동할 방법을 스스로 궁리한다'},{lens:'env',text:'무리하지 않고 안전한 방법으로 천천히 이동한다'}],
+  [{lens:'soc',text:'가족과 함께 시간을 보내며 부족함을 서로 채운다'},{lens:'econ',text:'있는 것을 최대한 활용해 저녁을 해결한다'},{lens:'env',text:'불필요한 것을 쓰지 않고 최소한으로 하루를 마무리한다'},{lens:'ethic',text:'가족 중 더 힘든 사람을 배려하며 양보한다'}],
+  [{lens:'tech',text:'내일을 위해 {X} 없이도 되는 방법을 미리 준비해둔다'},{lens:'soc',text:'가족이나 친구에게 내일을 위한 도움을 미리 요청한다'},{lens:'econ',text:'미리 준비해 다음날 시간과 비용을 아낀다'},{lens:'ethic',text:'오늘의 불편을 탓하지 않고 내일을 담담히 준비한다'}],
+];
+const OUTCOMES = {
+  econ:['{X} 없이 대체 수단을 구하느라 생각보다 큰 비용과 시간이 들었지만, 결국 방법을 찾아냈다.','자원을 어떻게 나눌지에 대한 새로운 기준이 필요해졌다.','누군가는 이 상황에서 오히려 이득을 보고, 누군가는 손해를 봤다.','희소해진 자원을 두고 사람들 사이에 경쟁이 벌어졌다.','대체재를 구하는 과정에서 예상 못한 작은 시장이 새로 생겨났다.','효율을 따지다 보니 오히려 더 번거로운 방법을 택하게 됐다.'],
+  soc:['혼자서는 못했을 일을, 이웃과 힘을 합쳐 해결할 수 있었다.','누가 먼저, 어떻게 도울지를 두고 작은 다툼이 벌어지기도 했다.','서로 돕는 과정에서 몰랐던 이웃과 새로 가까워졌다.','공동체의 규칙이나 순서를 새로 정해야 했다.','도움을 주고받으며 신뢰가 오히려 더 중요한 자원이 되었다.','협력이 잘 안 되는 사람들 사이에서는 오히려 갈등이 커졌다.'],
+  tech:['즉석에서 궁리해낸 방법이 의외로 잘 통했다.','{X}{J} 없던 시절의 방식을 다시 꺼내 쓰며 선조들의 지혜를 실감했다.','새로운 도구를 만들어봤지만 아직은 어설프고 불편했다.','문제를 해결하는 과정에서 예상 못한 부작용이 생겼다.','기존 방법보다 오히려 더 창의적인 해법을 찾아냈다.','{X}를(을) 대신할 사람의 노력과 시간이 훨씬 많이 필요해졌다.'],
+  ethic:['무엇을 먼저 챙겨야 할지, 우선순위를 둘러싼 의견이 갈렸다.','급한 사람을 먼저 돕다 보니 정작 나의 일은 뒤로 밀렸다.','효율보다 원칙을 지키는 쪽을 택했더니 시간이 더 걸렸다.','모두에게 공평한 방법을 찾으려다 결정이 늦어졌다.','작은 손해를 감수하고 더 옳다고 생각한 방향을 택했다.','서로 다른 가치관 때문에 같은 상황을 다르게 판단했다.'],
+  env:['불필요한 낭비를 줄이는 방향으로 문제를 풀었다.','당장은 불편했지만 자원을 아끼는 선택이 결과적으로 더 오래갔다.','있는 것을 최대한 재사용하다 보니 새로운 아이디어가 나왔다.','지속가능한 방법은 좋았지만 당장의 효율은 떨어졌다.','자원을 아끼려는 선택이 다른 사람에게는 불편함이 되기도 했다.','작은 실천이 모여 예상보다 큰 변화를 만들어냈다.'],
+};
+const BUTTERFLIES = [
+  '예상치 못한 사건: 마을 전체가 이 상황에 처음으로 크게 당황한다.','예상치 못한 사건: 누군가 만든 임시방편이 화제가 되어 퍼져나간다.',
+  '예상치 못한 사건: 이 상황을 이용해 이득을 보려는 사람이 나타난다.','예상치 못한 사건: 정부나 학교가 긴급 대책을 발표한다.',
+  '예상치 못한 사건: 오히려 이 상황 덕분에 새로운 유행이 생긴다.','예상치 못한 사건: 전혀 다른 분야에서 연쇄적인 문제가 터진다.',
+];
+
+/* ===== 탐구 확장 계단 ===== */
+const LADDER_META = [
+  {tag:'STAGE 1 · 관찰 정리', title:'오늘 하루, 무엇을 보았는가?', hint:'시뮬레이션에서 겪은 장면을 있는 그대로 한 문장으로 정리해보세요.'},
+  {tag:'STAGE 2 · 개념 연결', title:'그 장면을 교과 개념으로 설명한다면?', hint:'관찰을 수업에서 배운 개념과 연결해보세요. 아래 과목은 2022 개정 교육과정 실제 과목이에요.'},
+  {tag:'STAGE 3 · 비교·확장', title:'다른 시대·지역·사례와 비교한다면?', hint:'실제 역사적 사건, 다른 나라, 다른 기술과 비교하면 오늘의 관찰이 더 선명해져요.'},
+  {tag:'STAGE 4 · 심화 탐구 설계', title:'직접 조사·실험할 수 있는 질문으로 좁힌다면?', hint:'먼저 관심 있는 분야 탭을 눌러보세요. 분야별로 난이도·연계 교과·추천 탐구 방법이 다른 질문들이 나옵니다. 이 중 하나가 여러분의 실제 \'탐구 주제\'가 될 수 있어요.'},
+  {tag:'STAGE 5 · 제안 & 진로 연계', title:'이 탐구를 사회 제안이나 진로로 연결한다면?', hint:'탐구를 통해 얻은 생각을 사회에 제안하거나, 다양한 관련 진로(직업)와 연결해보세요.'},
+];
+
+const LADDERS = {
+  electric:[
+    ['정전 상황에서 사람들이 가장 먼저 한 행동은 무엇이었는가?','하루 중 전기가 없어서 가장 큰 불편을 느낀 순간은 언제였는가?','전기가 사라지자 사람들의 태도(협력/경쟁)는 어떻게 달라졌는가?'],
+    [{t:'이 상황을 \'희소성\'과 \'기회비용\' 개념으로 설명할 수 있을까?',subject:'금융과 경제생활'},{t:'전기 없이 살아가는 과정을 \'에너지 전환·보존\' 개념으로 설명한다면?',subject:'통합과학1'},{t:'정전 시 벌어진 경쟁을 \'자원 배분\' 개념으로 분석할 수 있을까?',subject:'사회와 문화'}],
+    ['2003년 미국 동북부 대정전, 2011년 일본 대지진 정전 등 실제 사례와 오늘의 시뮬레이션은 어떻게 다를까?','전력 인프라가 부족한 개발도상국의 일상은 오늘과 얼마나 비슷할까?','전기가 없던 산업혁명 이전의 하루와 오늘을 비교하면 무엇이 달라졌을까?'],
+    [{t:'우리 학교나 동네가 정전되었을 때, 태양광·자가발전 등 대체 에너지를 실제로 얼마나 활용할 수 있을지 조사한다',diff:'중',subject:'통합과학1',method:'현장 조사',domain:'env'},
+     {t:'정전 시간과 지역 응급실 이송 건수 사이에 통계적으로 유의미한 관계가 있는지 공공데이터로 분석한다',diff:'상',subject:'정보',method:'공공데이터 분석',domain:'tech'},
+     {t:'반 친구 30명에게 "정전 1시간 동안 가장 필요한 물건 3가지"를 설문하고 우선순위를 비교 분석한다',diff:'하',subject:'사회와 문화',method:'설문조사',domain:'soc'},
+     {t:'스마트그리드 기술의 원리를 조사하고 우리 지역에 적용했을 때의 비용 대비 효과를 추정한다',diff:'상',subject:'금융과 경제생활',method:'비용편익 추정',domain:'econ'},
+     {t:'양초·손전등·보조배터리의 실제 사용시간과 가격을 비교해 "정전 1시간당 최적 대비 조합"을 실험으로 찾는다',diff:'중',subject:'금융과 경제생활',method:'비교 실험',domain:'tech'},
+     {t:'정전 취약계층(독거노인, 인공호흡기 사용자 등)을 위한 지역 대응 매뉴얼이 실제 존재하는지 조사하고 허점을 분석한다',diff:'상',subject:'사회문제 탐구',method:'정책 자료 조사',domain:'ethic'},
+     {t:'정전 시 편의점 물가가 실제로 오르는지(사재기·프리미엄) 일주일간 조사해 비교한다',diff:'중',subject:'금융과 경제생활',method:'현장 가격 조사',domain:'econ'},
+     {t:'정전 상황에서 이웃 간 도움을 주고받은 사례를 인터뷰하여 공동체 회복력을 분석한다',diff:'하',subject:'사회와 문화',method:'인터뷰 조사',domain:'soc'},
+     {t:'제한된 비상 전력을 병원·신호등·가정 중 어디에 먼저 배분해야 하는지 우선순위 기준을 토론하고 정리한다',diff:'상',subject:'생활과 윤리',method:'모의 토론',domain:'ethic'},
+     {t:'정전 기간 동안 오히려 줄어드는 온실가스 배출량을 데이터로 추정해 전기 사용과 환경의 관계를 분석한다',diff:'상',subject:'기후변화와 지속가능한 세계',method:'데이터 추정',domain:'env'}],
+    ['내가 에너지 정책 담당자라면, 정전에 취약한 계층을 위한 대책을 어떻게 설계할까?','전력 엔지니어가 되어 우리 지역에 맞는 비상 전력 시스템을 설계한다면 어떤 기술을 쓰고 싶은가?','재난안전 전문가의 입장에서, 대규모 정전에 대비한 국가 매뉴얼을 만든다면 무엇을 담고 싶은가?','에너지 저널리스트가 되어 오늘의 시뮬레이션을 바탕으로 \'정전 없는 도시는 가능한가\'라는 기사를 쓴다면?','도시계획가로서, 정전에도 최소한의 기능을 유지하는 \'회복탄력적 도시\'를 설계한다면 어떤 요소가 필요할까?','우리 학교에 제안할 \'정전 대비 매뉴얼\'을 직접 만든다면 어떤 내용이 들어가야 할까?'],
+  ],
+  internet:[
+    ['인터넷이 없어서 가장 당황스러웠던 순간은 언제였는가?','인터넷 없이 정보를 얻거나 연락하기 위해 어떤 대체 수단을 썼는가?','인터넷이 사라지자 어떤 시스템이 가장 먼저 멈췄는가?'],
+    [{t:'이 상황을 \'네트워크·데이터 전송\' 개념으로 설명할 수 있을까?',subject:'정보'},{t:'정보 격차(디지털 디바이드) 개념으로 계층별 영향 차이를 설명한다면?',subject:'사회문제 탐구'},{t:'사회 연결망이 끊겼을 때 공동체 결속력은 어떻게 달라지는가?',subject:'사회와 문화'}],
+    ['인터넷 대중화 이전(1990년대 이전) 통신 방식과 오늘을 비교하면 무엇이 다를까?','인터넷 접근이 어려운 저개발국가의 일상과 오늘은 얼마나 비슷할까?','실제 국가의 인터넷 셧다운 사례와 오늘의 \'완전한 부재\'는 어떻게 다를까?'],
+    [{t:'우리 학교 업무 중 인터넷 없이 불가능한 것과 대체 가능한 것을 실제로 조사해 표로 분류한다',diff:'하',subject:'정보',method:'현장 조사',domain:'tech'},
+     {t:'인터넷 장애가 지역 소상공인의 하루 매출에 미치는 실제 영향을 추정 자료로 분석한다',diff:'상',subject:'금융과 경제생활',method:'통계 자료 분석',domain:'econ'},
+     {t:'반 친구들에게 "인터넷 없이 하루를 보낸다면 가장 그리울 기능"을 설문하고 세대·성별 차이를 비교한다',diff:'하',subject:'사회와 문화',method:'설문조사',domain:'soc'},
+     {t:'오프라인 비상 통신망(무전기, 유선전화)의 원리를 조사하고 학교 비상대응체계에 실제 적용 가능한지 평가한다',diff:'중',subject:'정보',method:'설계 제안',domain:'tech'},
+     {t:'특정 국가의 실제 인터넷 셧다운 사례를 찾아 셧다운 기간과 경제 지표 변화를 비교 분석한다',diff:'상',subject:'사회문제 탐구',method:'사례 비교 분석',domain:'econ'},
+     {t:'인터넷 없이 정보를 전달하는 릴레이 게임을 직접 설계해 실행하고, 정보가 왜곡되는 정도를 실험으로 측정한다',diff:'중',subject:'정보',method:'모의 실험',domain:'soc'},
+     {t:'인터넷이 끊긴 상황에서 가짜 정보(루머)가 퍼지는 과정을 모의로 재현해보고, 신뢰할 수 있는 정보를 판별하는 기준을 만든다',diff:'상',subject:'사회문제 탐구',method:'모의 실험',domain:'ethic'},
+     {t:'데이터센터의 전력·냉각 소비량을 조사해 인터넷 사용이 환경에 미치는 영향을 분석한다',diff:'상',subject:'기후변화와 지속가능한 세계',method:'자료 조사',domain:'env'},
+     {t:'인터넷 접속 여부에 따라 정보 접근 기회가 불평등해지는 문제를 조사하고 해결 방안을 제안한다',diff:'중',subject:'인문학과 윤리',method:'문헌 조사',domain:'ethic'},
+     {t:'인터넷 트래픽이 줄어든 하루 동안 전력 사용량이 실제로 얼마나 감소하는지 추정해본다',diff:'중',subject:'기후변화와 지속가능한 세계',method:'데이터 추정',domain:'env'}],
+    ['내가 정보통신 정책 담당자라면, 인터넷 장애 시 필수 서비스를 어떻게 보호할까?','네트워크 엔지니어가 되어 인터넷 없이도 작동하는 비상 통신망을 설계한다면?','디지털 정책 연구자로서, 인터넷 접근성이 낮은 지역을 위한 정책을 제안한다면?','사이버보안 전문가의 입장에서, 인터넷 장애 상황을 악용하는 사기를 예방하는 방법을 설계한다면?','저널리스트가 되어 \'인터넷 없는 하루\' 체험 기사를 쓴다면 어떤 이야기를 담고 싶은가?','학교에 제안할 \'인터넷 장애 대응 매뉴얼\'을 만든다면 무엇이 필요할까?'],
+  ],
+  gps:[
+    ['GPS 없이 길을 찾을 때 가장 답답했던 순간은 언제였는가?','GPS가 사라지자 사람들은 위치 확인을 위해 무엇을 대신 사용했는가?','GPS 없이 이동하며 시간이 얼마나 더 걸렸다고 느꼈는가?'],
+    [{t:'GPS의 원리(위성 삼각측량)를 지구과학 개념으로 설명할 수 있을까?',subject:'지구과학'},{t:'전통적 방법(별자리, 지형지물)을 지리 개념으로 설명한다면?',subject:'세계시민과 지리'},{t:'물류 시스템의 GPS 의존도를 \'효율성\' 개념으로 설명할 수 있을까?',subject:'금융과 경제생활'}],
+    ['GPS가 없던 대항해시대의 항해 방식과 오늘을 비교하면 어떨까?','실제 GPS 신호 교란(재밍) 사례와 오늘의 상황을 비교한다면?','산악 구조, 항공 관제 등 GPS 의존도가 높은 분야의 실제 장애 사례를 조사한다면?'],
+    [{t:'우리 지역 대중교통이 GPS 없이도 운영될 수 있는지 실제 배차 시스템을 조사하고 대안을 설계한다',diff:'상',subject:'세계시민과 지리',method:'현장 조사',domain:'soc'},
+     {t:'같은 목적지까지 GPS 경로와 종이 지도 경로의 소요 시간·오차를 직접 실험으로 비교한다',diff:'하',subject:'세계시민과 지리',method:'비교 실험',domain:'tech'},
+     {t:'GPS를 대체할 수 있는 실내 위치 인식 기술(비콘, Wi-Fi 측위)의 원리를 조사하고 우리 학교에 적용 가능성을 평가한다',diff:'중',subject:'정보',method:'문헌 조사',domain:'tech'},
+     {t:'항공기·선박이 실제로 GPS 장애를 겪은 사례(재밍 등)를 조사하고 백업 항법 시스템의 원리를 분석한다',diff:'상',subject:'융합과학 탐구',method:'사례 조사',domain:'ethic'},
+     {t:'반 친구들과 "지도 없이 학교 안 특정 장소 찾기" 게임을 설계해 실행하고 걸린 시간을 기록·분석한다',diff:'하',subject:'세계시민과 지리',method:'모의 실험',domain:'soc'},
+     {t:'배달·물류업체가 GPS 장애 시 사용하는 대체 경로 안내 방식을 조사하고 효율성을 평가한다',diff:'중',subject:'금융과 경제생활',method:'인터뷰 조사',domain:'econ'},
+     {t:'GPS 내비게이션이 없을 때 물류회사의 배송 시간과 비용이 실제로 얼마나 늘어나는지 추정해본다',diff:'상',subject:'금융과 경제생활',method:'비용 추정',domain:'econ'},
+     {t:'구조대가 GPS 없이 조난자를 찾아야 하는 상황에서 어떤 원칙으로 수색 순서를 정해야 할지 토론하고 정리한다',diff:'상',subject:'생활과 윤리',method:'모의 토론',domain:'ethic'},
+     {t:'GPS를 사용하지 않고 도보나 자전거로 이동했을 때 줄어드는 탄소 배출량을 추정해본다',diff:'중',subject:'기후변화와 지속가능한 세계',method:'데이터 추정',domain:'env'},
+     {t:'위성항법장치(GPS) 위성을 쏘아 올리고 운영하는 데 드는 자원과 환경 비용을 조사한다',diff:'상',subject:'지구과학',method:'문헌 조사',domain:'env'}],
+    ['내가 항공·해운 안전 담당자라면, GPS 장애 대비 백업 시스템을 어떻게 설계할까?','GIS(지리정보시스템) 전문가가 되어 GPS 없이도 위치를 파악할 수 있는 대안 시스템을 설계한다면?','항법 엔지니어의 입장에서, GPS 신호 교란(재밍)에 대비한 기술을 개발한다면?','도시계획가로서, 지도 없이도 길을 찾기 쉬운 \'직관적인 도시 구조\'를 설계한다면 어떤 요소가 필요할까?','탐험가나 항해사가 되어 GPS 없이 목적지를 찾아가는 나만의 항법 원칙을 만든다면?','현장체험학습에 적용할 \'GPS 없는 길찾기 매뉴얼\'을 만든다면?'],
+  ],
+  number:[
+    ['숫자가 없어서 가장 혼란스러웠던 순간은 언제였는가?','숫자 없이 양이나 순서를 표현하기 위해 무엇을 대신 썼는가?','숫자가 사라지자 사람들 사이에 어떤 오해나 갈등이 생겼는가?'],
+    [{t:'숫자가 없던 시대의 기록 방식을 수학사 개념으로 설명할 수 있을까?',subject:'수학과 문화'},{t:'숫자 없는 거래의 비효율을 \'거래비용\' 개념으로 설명한다면?',subject:'금융과 경제생활'},{t:'상대적 크기로만 사고할 때 생기는 한계를 설명할 수 있을까?',subject:'인문학과 윤리'}],
+    ['고대 결승문자, 바빌로니아 점토판 등 초기 기수법과 오늘을 비교하면 어떨까?','숫자를 모르는 문맹 인구가 겪는 실제 어려움과 오늘은 얼마나 비슷할까?','화폐 단위·시각이 지역마다 달랐던 역사적 혼란 사례와 오늘을 비교한다면?'],
+    [{t:'숫자 없이 급식 순서나 등수를 매기는 대안을 실제로 설계·시행해본다면 어떤 문제가 생길까 관찰한다',diff:'중',subject:'사회와 문화',method:'모의 실험',domain:'soc'},
+     {t:'숫자 없이 특정 데이터(키, 무게 등)를 기록·비교하는 새로운 방법을 고안해 정확도를 실험으로 측정한다',diff:'상',subject:'융합과학 탐구',method:'실험 설계',domain:'tech'},
+     {t:'수 개념 학습이 늦은 아동 교육 사례를 조사해 숫자가 없을 때 사고에 어떤 영향을 주는지 분석한다',diff:'상',subject:'인문학과 윤리',method:'문헌 조사',domain:'ethic'},
+     {t:'고대 결승문자·점토판 등 초기 기수법을 조사하고 오늘날 숫자 체계와 비교하는 발표 자료를 만든다',diff:'하',subject:'세계사',method:'문헌 조사',domain:'soc'},
+     {t:'반 친구들에게 "숫자 없이 물건 10개의 양을 표현하는 방법"을 즉석에서 만들어보게 하고 방식의 다양성을 비교한다',diff:'하',subject:'사회와 문화',method:'모의 실험',domain:'tech'},
+     {t:'화폐 단위나 도량형이 지역마다 달라 발생했던 실제 역사적 혼란 사례를 조사하고 표준화의 필요성을 분석한다',diff:'중',subject:'세계사',method:'문헌 조사',domain:'econ'},
+     {t:'숫자가 없다면 물건 가격을 어떻게 정할지 대체 가격 결정 방식을 고안해 모의로 거래해본다',diff:'중',subject:'경제',method:'모의 실험',domain:'econ'},
+     {t:'숫자로 사람을 줄 세우는 평가(등수, 점수)가 정당한지에 대해 찬반 토론을 하고 대안을 제시한다',diff:'상',subject:'인문학과 윤리',method:'모의 토론',domain:'ethic'},
+     {t:'디지털 계산기·컴퓨터 없이 숫자를 처리하던 주판 등 도구가 자원을 얼마나 절약했는지 조사한다',diff:'중',subject:'세계사',method:'문헌 조사',domain:'env'},
+     {t:'큰 수를 개념화하기 어려울 때, 기후변화 통계처럼 숫자로 표현된 환경 문제를 이해하기 더 어려워지는 이유를 분석한다',diff:'상',subject:'기후변화와 지속가능한 세계',method:'문헌 분석',domain:'env'}],
+    ['내가 교육 정책 담당자라면, 수 개념 학습이 늦은 학생을 위한 지원을 어떻게 설계할까?','수학자가 되어 숫자 없이도 정확하게 양을 비교할 수 있는 새로운 기록 체계를 고안한다면?','인지과학자의 입장에서, 숫자가 인간의 사고방식에 미치는 영향을 연구한다면 무엇을 알아보고 싶은가?','화폐 디자이너가 되어 숫자 없이도 가치를 나타낼 수 있는 화폐를 디자인한다면?','역사학자로서, 숫자 체계가 발전해온 과정을 조사해 다큐멘터리를 만든다면 어떤 장면을 담고 싶은가?','\'숫자 없는 하루\'를 주제로 학급 발표를 만든다면 어떤 실험을 포함하고 싶은가?'],
+  ],
+  money:[
+    ['돈이 없어서 가장 곤란했던 순간은 언제였는가?','돈 대신 물건·재능을 교환하려 할 때 어떤 어려움이 있었는가?','돈이 사라지자 사람들 사이의 신뢰·협상 방식은 어떻게 달라졌는가?'],
+    [{t:'물물교환의 비효율을 \'욕구의 이중적 일치\' 개념으로 설명할 수 있을까?',subject:'경제'},{t:'화폐 등장 전후 거래 \'신뢰\' 방식의 변화를 설명한다면?',subject:'사회와 문화'},{t:'화폐의 세 기능(교환·저장·척도) 중 오늘 가장 아쉬웠던 기능은 무엇이었을까?',subject:'경제'}],
+    ['화폐 없는 원시 경제(물물교환 사회)와 오늘은 실제로 얼마나 비슷할까?','초인플레이션으로 화폐 가치가 사실상 사라진 실제 사례와 오늘을 비교한다면?','지역화폐·품앗이 같은 실제 대안화폐 사례와 오늘의 경험을 비교한다면?'],
+    [{t:'우리 반에서 짧은 시간 동안 실제 "물물교환 시장"을 열어보고 어떤 문제가 발생하는지 관찰·기록한다',diff:'중',subject:'금융과 경제생활',method:'모의 실험',domain:'econ'},
+     {t:'암호화폐나 지역화폐가 실제로 화폐의 어떤 기능을 대체하고 있는지 사례를 조사해 분석한다',diff:'상',subject:'금융과 경제생활',method:'사례 조사',domain:'tech'},
+     {t:'품앗이·타임뱅크 같은 실제 대안화폐 커뮤니티 사례를 조사하고 신뢰가 유지되는 조건을 분석한다',diff:'상',subject:'사회문제 탐구',method:'문헌 조사',domain:'soc'},
+     {t:'초인플레이션으로 화폐 가치가 사실상 사라진 실제 국가 사례를 조사하고 당시 대응 방식을 분석한다',diff:'중',subject:'경제',method:'사례 조사',domain:'econ'},
+     {t:'반 친구들에게 "돈 없이 원하는 물건을 얻는 방법"을 설문하고 협상 전략의 유형을 분류한다',diff:'하',subject:'사회와 문화',method:'설문조사',domain:'soc'},
+     {t:'화폐의 세 기능 중 물물교환 상황에서 가장 먼저 무너지는 기능이 무엇인지 모의 실험으로 검증한다',diff:'하',subject:'경제',method:'모의 실험',domain:'tech'},
+     {t:'화폐가 없을 때 아픈 사람이나 노인처럼 교환할 것이 적은 사람은 어떻게 도와야 할지 토론하고 대안을 정리한다',diff:'상',subject:'생활과 윤리',method:'모의 토론',domain:'ethic'},
+     {t:'부자와 가난한 사람이 같은 물건을 교환할 때 공정한 교환 비율을 어떻게 정할지 원칙을 세워본다',diff:'중',subject:'윤리와 사상',method:'모의 토론',domain:'ethic'},
+     {t:'화폐 없는 지역 공유경제(도구 대여, 재사용 장터)가 자원 낭비를 얼마나 줄이는지 사례로 분석한다',diff:'중',subject:'생태와 환경',method:'사례 조사',domain:'env'},
+     {t:'화폐 생산(주화, 지폐 제작)에 드는 자원과 환경 비용을 조사하고 디지털 화폐와 비교한다',diff:'상',subject:'생태와 환경',method:'문헌 조사',domain:'env'}],
+    ['내가 중앙은행 정책가라면, 화폐 시스템 붕괴 시 가장 먼저 무엇을 복구할까?','경제학자가 되어 화폐 없는 사회에서도 작동할 수 있는 새로운 거래 시스템을 설계한다면?','핀테크 개발자의 입장에서, 신뢰만으로 거래를 기록하는 앱을 만든다면 어떤 기능이 필요할까?','화폐 디자이너로서, 물물교환을 더 쉽게 만들어주는 \'교환 카드\' 같은 도구를 디자인한다면?','사회복지사의 입장에서, 화폐가 없을 때 가장 취약해지는 사람들을 어떻게 도울지 계획한다면?','\'돈이 사라진 사회\'를 배경으로 정책 제안서를 쓴다면 어떤 대안을 제시하고 싶은가?'],
+  ],
+};
+
+const GENERIC_LADDER = [
+  ['{X} 없이 지내며 가장 당황스러웠던 순간은 언제였는가?','{X}{J} 사라지자 사람들은 그 자리를 무엇으로 대신하려 했는가?','{X}{J} 없어서 가장 크게 달라진 하루의 흐름은 무엇이었는가?'],
+  [{t:'{X}{J} 우리 삶에서 담당하던 역할을 교과 개념으로 설명한다면?',subject:'통합사회1'},{t:'{X} 없이 살아가며 드러난 \'대체할 수 없는 가치\'는 무엇이었을까?',subject:'통합과학1'},{t:'{X}{J} 사라졌을 때 이득을 보는 사람과 손해를 보는 사람은 각각 누구일까?',subject:'경제'}],
+  ['{X}{J} 없던 과거(또는 아직 부족한 지역)의 일상과 오늘은 얼마나 비슷할까?','{X}와(과) 비슷한 역할을 하는 다른 대상이 사라졌던 실제 사례를 찾아 비교한다면?','{X}{J} 부족했던 실제 역사적·사회적 사건과 오늘을 비교해본다면?'],
+  [{t:'{X} 없이도 문제를 해결할 대안을 학교나 지역에서 실제로 설계해 비용까지 계산하며 실험해본다',diff:'중',subject:'통합사회2',method:'모의 실험',domain:'econ'},
+   {t:'{X}{J} 사라졌을 때 대체재를 구하는 데 드는 비용을 조사해 원래보다 얼마나 비싸지는지 추정한다',diff:'상',subject:'경제',method:'비용 추정',domain:'econ'},
+   {t:'{X}{J} 사라졌을 때 가장 큰 영향을 받는 집단을 자료로 조사하고 그 이유를 분석한다',diff:'상',subject:'사회문제 탐구',method:'통계 조사',domain:'soc'},
+   {t:'반 친구들에게 "{X} 없이 하루를 산다면 가장 그리울 순간"을 설문하고 응답을 유형별로 분류한다',diff:'하',subject:'사회와 문화',method:'설문조사',domain:'soc'},
+   {t:'{X}를(을) 대체할 수 있는 기술이나 제도를 조사하고 실현 가능성을 평가한다',diff:'상',subject:'융합과학 탐구',method:'문헌 조사',domain:'tech'},
+   {t:'{X} 없이 특정 과제(이동·거래·소통 등)를 수행하는 모의 실험을 설계하고 성공률을 측정한다',diff:'중',subject:'정보',method:'실험 설계',domain:'tech'},
+   {t:'{X}{J} 부족할 때 누구에게 먼저 배분해야 공정한지 기준을 세워 모의 토론을 진행한다',diff:'상',subject:'생활과 윤리',method:'모의 토론',domain:'ethic'},
+   {t:'{X} 없는 상황에서 협력하지 않는 사람과 협력하는 사람 사이에 생기는 갈등을 분석하고 해결 방안을 제안한다',diff:'중',subject:'인문학과 윤리',method:'사례 분석',domain:'ethic'},
+   {t:'{X}{J} 부족하거나 없었던 실제 역사적 사례를 찾아 오늘의 시뮬레이션과 비교 분석한다',diff:'하',subject:'세계사',method:'문헌 조사',domain:'env'},
+   {t:'{X} 없이 살아가는 방식이 오히려 자원을 절약하는 효과가 있는지 실제 사례로 조사한다',diff:'중',subject:'생태와 환경',method:'사례 조사',domain:'env'}],
+  ['내가 이 문제를 다루는 정책 담당자라면, 가장 먼저 무엇을 할까?','이 분야의 전문가(엔지니어, 연구자, 정책가 등)가 되어 {X} 없이도 사회가 작동할 수 있는 시스템을 설계한다면?','저널리스트가 되어 \'{X} 없는 하루\' 체험기를 쓴다면 어떤 이야기를 담고 싶은가?','이 주제를 다루는 데 어울리는 진로(직업)는 무엇이고, 그 이유는?','교육자의 입장에서, 다음 세대에게 {X}의 소중함을 가르치는 수업을 만든다면 어떻게 구성할까?','\'{X}{J} 사라진 사회\'를 위한 제안서를 쓴다면 어떤 대안을 제시하고 싶은가?'],
+];
+
+/* ===================== STATE ===================== */
+let state = { topicKey:null, topicLabel:'', particle:'가', step:0, choices:[], butterflySlots:[] };
+let ladderState = { stage:0, picks:[null,null,null,null,null], meta:[null,null,null,null,null] };
+let stage4Filter = 'all';
+
+/* ===================== HELPERS ===================== */
+function g(id){return document.getElementById(id);}
+function showToast(msg){ const t=g('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(showToast._tm); showToast._tm=setTimeout(()=>t.classList.remove('show'),2400); }
+function fillTemplate(str){ return str.replaceAll('{X}', state.topicLabel).replaceAll('{J}', state.particle); }
+function switchScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); g(id).classList.add('active'); }
+
+/* ===================== INTRO ===================== */
+const breakerGrid = g('breakerGrid');
+TOPICS.forEach(t=>{
+  const el = document.createElement('button'); el.className='breaker'; el.dataset.id=t.id;
+  el.innerHTML = `<span class="breaker-icon">${t.icon}</span><span class="breaker-name">${t.name}</span><div class="breaker-switch"></div>`;
+  el.addEventListener('click',()=>selectTopic(t.id, t.name, t.particle));
+  breakerGrid.appendChild(el);
+});
+function selectTopic(id, name, particle){
+  state.topicKey = id; state.topicLabel = name; state.particle = particle || '가';
+  document.querySelectorAll('.breaker').forEach(b=>b.classList.toggle('selected', b.dataset.id===id));
+  g('selectedLabel').textContent = name; g('heroWord').textContent = name; g('startBtn').disabled = false;
+}
+g('customTopic').addEventListener('input', (e)=>{
+  const val = e.target.value.trim();
+  if(val){ document.querySelectorAll('.breaker').forEach(b=>b.classList.remove('selected')); selectTopic('custom', val, guessParticle(val)); }
+  else { g('startBtn').disabled = true; g('selectedLabel').textContent='없음'; }
+});
+function guessParticle(word){ const last = word[word.length-1]; const code = last.charCodeAt(0) - 0xAC00; if(code<0||code>11171) return '가'; return (code%28===0) ? '가' : '이'; }
+g('startBtn').addEventListener('click', ()=>startSimulation());
+
+function startSimulation(){
+  state.step=0; state.choices=[]; state.butterflySlots = pickButterflySlots();
+  ladderState = { stage:0, picks:[null,null,null,null,null], meta:[null,null,null,null,null] };
+  g('simTopic').textContent = state.topicLabel;
+  switchScreen('screen-sim'); renderCircuit(); renderSlot();
+}
+function pickButterflySlots(){
+  const idxs = [...Array(SLOTS.length).keys()]; const picked = [];
+  for(let i=0;i<2;i++){ const pick = idxs.splice(Math.floor(Math.random()*idxs.length),1)[0]; if(pick>0 && pick<SLOTS.length-1) picked.push(pick); }
+  return picked;
+}
+
+/* ===================== SIMULATION ===================== */
+function situationFor(step){ if(SITUATIONS[state.topicKey]) return SITUATIONS[state.topicKey][step]; return fillTemplate(GENERIC_TEMPLATES[step]); }
+function choicesFor(step){
+  if(SLOT_CHOICES[state.topicKey]) return SLOT_CHOICES[state.topicKey][step];
+  return GENERIC_CHOICES[step].map(item=>({lens:item.lens, text:fillTemplate(item.text)}));
+}
+function renderCircuit(){
+  const c = g('circuit'); c.innerHTML='';
+  SLOTS.forEach((s,i)=>{ const n = document.createElement('div'); n.className='node' + (i<state.step?' lit':'') + (i===state.step?' current':''); c.appendChild(n); });
+  g('simProgress').textContent = `STEP ${Math.min(state.step+1,SLOTS.length)} / ${SLOTS.length}`;
+}
+function renderSlot(){
+  renderCircuit();
+  const area = g('slotArea');
+  if(state.step>=SLOTS.length){ finishSimulation(); return; }
+  if(state.butterflySlots.includes(state.step) && !state.choices.find(c=>c.slot===state.step)){
+    const text = BUTTERFLIES[Math.floor(Math.random()*BUTTERFLIES.length)];
+    area.innerHTML = `<div class="butterfly-card"><span class="bee">🦋</span><p><b>${SLOTS[state.step].time} · ${SLOTS[state.step].label}</b><br>${text}</p><button class="btn btn-primary" id="continueAfterButterfly">계속 진행하기 →</button></div>`;
+    g('continueAfterButterfly').addEventListener('click', ()=>{ state.choices.push({slot:state.step, lens:null, outcome:text, isButterfly:true, time:SLOTS[state.step].time}); renderSlotChoices(); });
+    return;
+  }
+  renderSlotChoices();
+}
+function renderSlotChoices(){
+  const area = g('slotArea'); const slot = SLOTS[state.step];
+  area.innerHTML = `<div class="slot-card"><div class="slot-time">${slot.time} · ${slot.label}</div><div class="slot-situation">${situationFor(state.step)}</div><div class="choice-label">어떻게 대응할까?</div><div class="choices" id="choiceBtns"></div><div id="outcomeArea"></div></div>`;
+  const box = g('choiceBtns');
+  choicesFor(state.step).forEach(item=>{
+    const l = LENSES[item.lens];
+    const b = document.createElement('button'); b.className='choice-btn';
+    b.innerHTML = `<span class="choice-icon">${l.icon}</span><span>${item.text}</span>`;
+    b.addEventListener('click', ()=>chooseLens(item.lens));
+    box.appendChild(b);
+  });
+}
+function chooseLens(lensKey){
+  const l = LENSES[lensKey]; const bank = OUTCOMES[lensKey];
+  const idx = (state.step*3 + Object.keys(LENSES).indexOf(lensKey)) % bank.length;
+  const outcome = fillTemplate(bank[idx]);
+  state.choices.push({slot:state.step, lens:lensKey, outcome, isButterfly:false, time:SLOTS[state.step].time});
+  g('choiceBtns').style.display='none';
+  const out = g('outcomeArea');
+  out.innerHTML = `<div class="outcome-box"><span class="outcome-tag tag-${l.class}">${l.short.toUpperCase()}</span><br><b>결과:</b> ${outcome}</div><div class="next-row"><button class="btn btn-primary" id="nextSlotBtn">다음 시간대로 →</button></div>`;
+  g('nextSlotBtn').addEventListener('click', ()=>{ state.step++; renderSlot(); });
+}
+function finishSimulation(){ renderResult(); switchScreen('screen-result'); }
+
+/* ===================== RESULT ===================== */
+function renderResult(){
+  g('resultTopic').textContent = state.topicLabel; g('resultTopic2').textContent = state.topicLabel;
+  const chain = g('resultChain'); chain.innerHTML='';
+  state.choices.forEach(c=>{
+    const chip = document.createElement('div');
+    if(c.isButterfly){ chip.className='chip'; chip.style.background='#ff8c4222'; chip.style.border='1px solid var(--gone)'; chip.textContent='🦋'; }
+    else { chip.className='chip '+c.lens; chip.textContent = LENSES[c.lens].icon; }
+    chip.title = c.time; chain.appendChild(chip);
+  });
+}
+g('toLadderBtn').addEventListener('click', ()=>{ ladderState = { stage:0, picks:[null,null,null,null,null], meta:[null,null,null,null,null] }; g('ladderTopic').textContent = state.topicLabel; switchScreen('screen-ladder'); renderLadderStage(); });
+g('restartFromResultBtn').addEventListener('click', resetToIntro);
+g('restartFromRoadmapBtn').addEventListener('click', resetToIntro);
+g('restartFromDocBtn').addEventListener('click', resetToIntro);
+function resetToIntro(){
+  document.querySelectorAll('.breaker').forEach(b=>b.classList.remove('selected'));
+  g('customTopic').value=''; g('startBtn').disabled=true; g('selectedLabel').textContent='없음';
+  switchScreen('screen-intro');
+}
+
+/* ===================== LADDER ===================== */
+function questionsFor(stage){
+  if(LADDERS[state.topicKey]) return LADDERS[state.topicKey][stage];
+  return GENERIC_LADDER[stage].map(item => typeof item==='string' ? fillTemplate(item) : Object.assign({}, item, {t: fillTemplate(item.t)}));
+}
+function renderStair(){
+  const stair = g('stair'); stair.innerHTML='';
+  for(let i=0;i<5;i++){ const s = document.createElement('div'); s.className='stair-step' + (i<ladderState.stage?' done':'') + (i===ladderState.stage?' current':''); stair.appendChild(s); }
+  g('stairCaption').textContent = `STAGE ${ladderState.stage+1} / 5 · ${LADDER_META[ladderState.stage].tag.split('· ')[1]}`;
+}
+function renderQOptions(qs, currentPick){
+  const opts = g('qOptions'); opts.innerHTML='';
+  qs.forEach(item=>{
+    const isObj = typeof item === 'object';
+    const text = isObj ? item.t : item;
+    const b = document.createElement('button'); b.className='q-option' + (currentPick===text?' picked':'');
+    let metaHtml = '';
+    if(isObj){
+      metaHtml = '<div class="q-meta">';
+      if(item.diff) metaHtml += `<span class="badge badge-diff-${item.diff}">난이도 ${item.diff}</span>`;
+      if(item.subject) metaHtml += `<span class="badge badge-subject">#${item.subject}</span>`;
+      if(item.method) metaHtml += `<span class="badge badge-method">🔎 ${item.method}</span>`;
+      metaHtml += '</div>';
+    }
+    b.innerHTML = `<div>${text}</div>${metaHtml}`;
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('.q-option').forEach(o=>o.classList.remove('picked'));
+      b.classList.add('picked'); g('qEdit').value = text;
+      ladderState.meta[ladderState.stage] = isObj ? {subject:item.subject, diff:item.diff, method:item.method} : null;
+    });
+    opts.appendChild(b);
+  });
+}
+function renderLadderStage(){
+  renderStair();
+  const meta = LADDER_META[ladderState.stage];
+  const qs = questionsFor(ladderState.stage);
+  const card = g('ladderCard');
+  const currentPick = ladderState.picks[ladderState.stage];
+  const isStage4 = ladderState.stage===3;
+  if(isStage4) stage4Filter='all';
+  card.innerHTML = `
+    <div class="ladder-stage-tag">${meta.tag}</div>
+    <div class="ladder-title">${meta.title}</div>
+    <div class="ladder-hint">${meta.hint}</div>
+    ${isStage4 ? '<div class="domain-tabs" id="domainTabs"></div>' : ''}
+    <div class="q-options" id="qOptions"></div>
+    <div class="q-edit-label">선택했거나 직접 쓴 질문 (자유롭게 수정하세요)</div>
+    <textarea class="q-edit" id="qEdit" placeholder="위에서 하나를 고르거나, 직접 질문을 써보세요.">${currentPick || ''}</textarea>
+    <div class="ladder-nav">
+      <button class="btn btn-ghost" id="ladderPrevBtn" ${ladderState.stage===0?'disabled':''}>← 이전 단계</button>
+      <button class="btn btn-primary" id="ladderNextBtn">${ladderState.stage===4?'로드맵 완성하기 →':'다음 단계로 →'}</button>
+    </div>`;
+  if(isStage4){
+    const tabs = g('domainTabs');
+    const tabDefs = [['all','전체'], ['econ',DOMAIN_LABEL.econ], ['soc',DOMAIN_LABEL.soc], ['tech',DOMAIN_LABEL.tech], ['ethic',DOMAIN_LABEL.ethic], ['env',DOMAIN_LABEL.env]];
+    tabDefs.forEach(([key,label])=>{
+      const t = document.createElement('button'); t.className='domain-tab'+(stage4Filter===key?' active':''); t.textContent=label;
+      t.addEventListener('click', ()=>{ stage4Filter=key; document.querySelectorAll('.domain-tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); renderQOptions(stage4Filter==='all'?qs:qs.filter(q=>q.domain===stage4Filter), g('qEdit').value); });
+      tabs.appendChild(t);
+    });
+  }
+  renderQOptions(isStage4 ? qs.filter(q=>stage4Filter==='all'||q.domain===stage4Filter) : qs, currentPick);
+  g('ladderPrevBtn').addEventListener('click', ()=>{ saveCurrentPick(); ladderState.stage--; renderLadderStage(); });
+  g('ladderNextBtn').addEventListener('click', ()=>{
+    saveCurrentPick();
+    if(!ladderState.picks[ladderState.stage]){ showToast('질문을 고르거나 직접 써주세요 ✏️'); return; }
+    if(ladderState.stage===4){ renderRoadmap(); switchScreen('screen-roadmap'); }
+    else { ladderState.stage++; renderLadderStage(); }
+  });
+}
+function saveCurrentPick(){ const val = g('qEdit').value.trim(); ladderState.picks[ladderState.stage] = val || null; }
+
+/* ===================== ROADMAP ===================== */
+function renderRoadmap(){
+  g('roadmapTopic').textContent = state.topicLabel;
+  const list = g('roadmapList'); list.innerHTML='';
+  LADDER_META.forEach((meta,i)=>{
+    const item = document.createElement('div'); item.className='roadmap-item';
+    let tags = '';
+    const m = ladderState.meta[i];
+    if(m){ tags = '<div class="q-meta" style="margin-top:8px;">'; if(m.diff) tags+=`<span class="badge badge-diff-${m.diff}">난이도 ${m.diff}</span>`; if(m.subject) tags+=`<span class="badge badge-subject">#${m.subject}</span>`; if(m.method) tags+=`<span class="badge badge-method">🔎 ${m.method}</span>`; tags+='</div>'; }
+    item.innerHTML = `<div class="roadmap-num">${i+1}</div><div class="roadmap-body"><div class="rt">${meta.tag}</div><p>${ladderState.picks[i] || '(작성하지 않음)'}</p>${tags}</div>`;
+    list.appendChild(item);
+  });
+  const note = document.createElement('div'); note.className='roadmap-note';
+  note.innerHTML = `💡 <b>4단계 질문</b>이 여러분의 실제 <b>탐구 주제</b>가 될 수 있어요. 1~3단계는 탐구 동기와 배경을, 5단계는 탐구의 의의와 확장 방향을 설명하는 데 활용해보세요.`;
+  list.appendChild(note);
+}
+g('backToLadderBtn').addEventListener('click', ()=>{ ladderState.stage=4; switchScreen('screen-ladder'); renderLadderStage(); });
+
+/* ===================== TEMPLATE ===================== */
+g('toTemplateBtn').addEventListener('click', ()=>{ renderTemplate(); switchScreen('screen-template'); });
+g('backToRoadmapBtn').addEventListener('click', ()=>{ renderRoadmap(); switchScreen('screen-roadmap'); });
+function renderTemplate(){
+  const p = ladderState.picks; const m = ladderState.meta;
+  g('docTitle').value = p[3] ? `「${p[3]}」` : '(4단계 탐구 질문을 먼저 완성해주세요)';
+  const subj2 = m[1] && m[1].subject ? m[1].subject : '관련 교과';
+  g('docMotive').value = `오늘 하루 시뮬레이션에서 "${p[0]||''}"라는 점을 관찰했다. 이는 ${subj2} 시간에 배운 개념과 연결해볼 때, "${p[1]||''}"라는 물음으로 이어진다. 이 물음을 더 구체적으로 확인해보고자 이번 탐구를 시작하게 되었다.`;
+  g('docCompare').value = p[2] || '';
+  const method = m[3] && m[3].method ? m[3].method : '직접 설계한 방법';
+  const diff = m[3] && m[3].diff ? `(난이도: ${m[3].diff})` : '';
+  g('docMethod').value = `${method} ${diff}를(을) 활용하여 "${p[3]||''}" 질문에 답할 수 있는 자료를 수집하고 분석한다.`;
+  const methodTags = g('docMethodTags'); methodTags.innerHTML='';
+  if(m[3] && m[3].method){ const t=document.createElement('span'); t.className='badge badge-method'; t.textContent='🔎 '+m[3].method; methodTags.appendChild(t); }
+  if(m[3] && m[3].diff){ const t=document.createElement('span'); t.className='badge badge-diff-'+m[3].diff; t.textContent='난이도 '+m[3].diff; methodTags.appendChild(t); }
+  const subjectTags = g('docSubjectTags'); subjectTags.innerHTML='';
+  const subjects = new Set();
+  if(m[1] && m[1].subject) subjects.add(m[1].subject);
+  if(m[3] && m[3].subject) subjects.add(m[3].subject);
+  if(subjects.size===0){ const t=document.createElement('span'); t.className='badge badge-subject'; t.textContent='계단에서 과목을 선택하면 표시돼요'; subjectTags.appendChild(t); }
+  subjects.forEach(s=>{ const t=document.createElement('span'); t.className='badge badge-subject'; t.textContent='#'+s; subjectTags.appendChild(t); });
+  g('docExpect').value = p[4] || '';
+}
+g('copyDocBtn').addEventListener('click', ()=>{
+  const full = `[탐구 계획서]\n\n■ 탐구 제목\n${g('docTitle').value}\n\n■ 탐구 동기 및 배경\n${g('docMotive').value}\n\n■ 비교·확장 관점\n${g('docCompare').value}\n\n■ 탐구 방법\n${g('docMethod').value}\n\n■ 기대 효과 및 확장 방향\n${g('docExpect').value}`;
+  navigator.clipboard.writeText(full).then(()=>showToast('탐구 계획서가 복사되었습니다 ✓'));
+});
+g('printDocBtn').addEventListener('click', ()=>window.print());
+</script>
+</body>
+</html>
